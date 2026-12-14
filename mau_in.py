@@ -6,6 +6,7 @@ Kiểm tra dùng LinkedStack (danh sách liên kết, đỉnh ở head); không 
 """
 
 PAIRS = {")": "(", "]": "[", "}": "{"}
+OPENING_TO_CLOSING = {"(": ")", "[": "]", "{": "}"}
 
 
 class Node:
@@ -23,23 +24,31 @@ class LinkedStack:
 
     def push(self, value):
         """Đặt value lên đỉnh."""
-        raise NotImplementedError
+        self.head = Node(value, self.head)
+        self._size += 1
 
     def pop(self):
         """Lấy và trả về phần tử ở đỉnh; rỗng báo IndexError("ngăn xếp rỗng")."""
-        raise NotImplementedError
+        if self.head is None:
+            raise IndexError("ngăn xếp rỗng")
+        removed = self.head
+        self.head = removed.next
+        self._size -= 1
+        return removed.value
 
     def peek(self):
         """Phần tử ở đỉnh, không lấy ra; rỗng báo IndexError("ngăn xếp rỗng")."""
-        raise NotImplementedError
+        if self.head is None:
+            raise IndexError("ngăn xếp rỗng")
+        return self.head.value
 
     def is_empty(self):
         """True nếu rỗng."""
-        raise NotImplementedError
+        return self.head is None
 
     def size(self):
         """Số phần tử, không duyệt."""
-        raise NotImplementedError
+        return self._size
 
 
 def check_template(text):
@@ -49,16 +58,48 @@ def check_template(text):
       - "Vị trí <p>: dấu '<c>' không khớp với '<o>' ở vị trí <q>"
       - hết chuỗi còn nháy kép mở: "Vị trí <q>: dấu nháy kép chưa được đóng"
       - hết chuỗi còn ngoặc mở: "Vị trí <q>: dấu '<o>' chưa được đóng" (ngoặc mở gần cuối nhất)."""
-    raise NotImplementedError
+    stack = LinkedStack()
+    in_quote = False
+    quote_pos = None
+
+    for idx, ch in enumerate(text, start=1):
+        if ch == '"':
+            if not in_quote:
+                in_quote = True
+                quote_pos = idx
+            else:
+                in_quote = False
+                quote_pos = None
+            continue
+
+        if in_quote:
+            continue
+
+        if ch in OPENING_TO_CLOSING:
+            stack.push((ch, idx))
+        elif ch in PAIRS:
+            if stack.is_empty():
+                return f"Vị trí {idx}: dấu '{ch}' không có dấu mở"
+            open_ch, open_pos = stack.peek()
+            if open_ch != PAIRS[ch]:
+                return f"Vị trí {idx}: dấu '{ch}' không khớp với '{open_ch}' ở vị trí {open_pos}"
+            stack.pop()
+
+    if in_quote and quote_pos is not None:
+        return f"Vị trí {quote_pos}: dấu nháy kép chưa được đóng"
+
+    if not stack.is_empty():
+        open_ch, open_pos = stack.peek()
+        return f"Vị trí {open_pos}: dấu '{open_ch}' chưa được đóng"
+
+    return None
 
 
 def is_balanced(text):
-    """True nếu check_template(text) không báo lỗi."""
-    raise NotImplementedError
+    return check_template(text) is None
 
 
 def clean(text):
-    """Có sẵn. Bỏ khoảng trắng hai đầu; rỗng hoặc dài hơn 200 ký tự báo ValueError("Mẫu in phải có từ 1 đến 200 ký tự")."""
     text = text.strip()
     if not 1 <= len(text) <= 200:
         raise ValueError("Mẫu in phải có từ 1 đến 200 ký tự")
@@ -66,10 +107,13 @@ def clean(text):
 
 
 def add_template(templates, text):
-    """Thêm mẫu hợp lệ vào list templates, trả về mẫu; mẫu lỗi báo ValueError(<thông báo của check_template>)."""
-    raise NotImplementedError
+    cleaned = clean(text)
+    error = check_template(cleaned)
+    if error is not None:
+        raise ValueError(error)
+    templates.append(cleaned)
+    return cleaned
 
 
 def make_templates():
-    """Có sẵn. Các mẫu đang dùng."""
     return ["Khách: {ten_khach} - Đơn [ma_don]", "Tổng tiền: (tong_tien) đồng", 'Ghi chú: "(không xuất hóa đơn đỏ" {ghi_chu}']
